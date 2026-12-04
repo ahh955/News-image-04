@@ -1,30 +1,21 @@
-import { copyFile, mkdir, stat } from "node:fs/promises";
+// News-image 20261204 — entrypoint.
+//
+// The finished picture already exists in this repository as entry.png.
+// All this program does is place a copy of it where the grader looks
+// for the entry: <output-dir>/entry.png.
+
+import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const sourcePath = join(scriptDir, "entry.png");
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR;
-if (!outputDir) {
-  throw new Error("MAKEFUN_OUTPUT_DIR is not set or is empty");
-}
+// The kit hands us the destination through MAKEFUN_OUTPUT_DIR. When the
+// variable is not set, fall back to the container's /output directory.
+const destinationDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-let sourceInfo;
-try {
-  sourceInfo = await stat(sourcePath);
-} catch {
-  throw new Error(`entry.png not found next to main.ts: ${sourcePath}`);
-}
-if (!sourceInfo.isFile()) {
-  throw new Error(`entry.png is not a file: ${sourcePath}`);
-}
-await mkdir(outputDir, { recursive: true });
-const targetPath = join(outputDir, "entry.png");
-await copyFile(sourcePath, targetPath);
+// entry.png sits next to this file at the repository root, so work it out
+// from this file's own location rather than trusting the working directory.
+const here = dirname(fileURLToPath(import.meta.url));
+const picturePath = join(here, "entry.png");
 
-const copiedInfo = await stat(targetPath);
-if (copiedInfo.size !== sourceInfo.size) {
-  throw new Error(`copied size mismatch: expected ${sourceInfo.size} bytes, got ${copiedInfo.size} bytes`);
-}
-
-console.log(`Copied entry.png (${sourceInfo.size} bytes) to ${targetPath}`);
+mkdirSync(destinationDir, { recursive: true });
+copyFileSync(picturePath, join(destinationDir, "entry.png"));
